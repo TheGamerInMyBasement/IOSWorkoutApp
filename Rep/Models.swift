@@ -1,0 +1,172 @@
+import SwiftUI
+
+extension Color {
+    init(hex: UInt) {
+        self.init(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
+    }
+    static let bg = Color(hex: 0x0B0D14)
+    static let card = Color(hex: 0x151826)
+    static let card2 = Color(hex: 0x1E2233)
+    static let ac = Color(hex: 0x7A8BFF)
+    static let mut = Color(hex: 0x8B90A8)
+}
+
+enum Muscle: String, Codable, CaseIterable {
+    case core, back, shoulders, legs, biceps, triceps
+    var color: Color {
+        switch self {
+        case .core: return Color(hex: 0xFFB454)
+        case .back: return Color(hex: 0x5AD1C4)
+        case .shoulders: return Color(hex: 0xB28CFF)
+        case .legs: return Color(hex: 0xFF7A8A)
+        case .biceps: return Color(hex: 0x6FB1FF)
+        case .triceps: return Color(hex: 0xFFD166)
+        }
+    }
+}
+
+enum Gear: String, Codable, CaseIterable, Hashable {
+    case bar = "Pull-up bar", table = "Sturdy table", chair = "Chair", wall = "Free wall"
+}
+
+struct Exercise: Identifiable, Hashable {
+    let name: String, muscle: Muscle, hold: Bool, gear: Gear?, hard: Bool, cue: String
+    var id: String { name }
+    init(_ n: String, _ m: Muscle, hold: Bool = false, gear: Gear? = nil, hard: Bool = false, _ cue: String) {
+        name = n; muscle = m; self.hold = hold; self.gear = gear; self.hard = hard; self.cue = cue
+    }
+    static let all: [Exercise] = [
+        Exercise("Plank", .core, hold: true, "Squeeze glutes, ribs down, straight line"),
+        Exercise("Side plank", .core, hold: true, "Stack feet, lift hips, don’t sag"),
+        Exercise("Hollow body hold", .core, hold: true, hard: true, "Low back glued to floor, legs low"),
+        Exercise("Leg raises", .core, hard: true, "Go slow, don’t swing"),
+        Exercise("Knee raises", .core, "Curl the pelvis up, not just the knees"),
+        Exercise("Mountain climbers", .core, hold: true, "Hips low, drive knees fast"),
+        Exercise("Bicycle crunches", .core, "Rotate the ribs, elbow to opposite knee"),
+        Exercise("Dead bug", .core, "Press low back down, move slowly"),
+        Exercise("V-up", .core, hard: true, "Reach hands to toes, lower with control"),
+        Exercise("Flutter kicks", .core, hold: true, "Small fast kicks, back flat"),
+        Exercise("Australian row", .back, gear: .table, "Body straight, pull chest to the table"),
+        Exercise("Bodyweight row (table)", .back, gear: .table, "Elbows back, squeeze shoulder blades"),
+        Exercise("Arch body hold", .back, hold: true, "Face down, lift chest and legs"),
+        Exercise("Superman hold", .back, hold: true, "Reach long, glutes tight"),
+        Exercise("Reverse snow angel", .back, "Face down, sweep arms slowly"),
+        Exercise("Pike push-ups", .shoulders, "Hips high, head toward the floor"),
+        Exercise("Elevated pike push-ups", .shoulders, gear: .chair, hard: true, "Feet on chair, head between hands"),
+        Exercise("Wall handstand hold", .shoulders, hold: true, gear: .wall, hard: true, "Belly to wall, push tall"),
+        Exercise("Shoulder tap push-ups", .shoulders, hard: true, "Hips still, tap slowly"),
+        Exercise("Pike push-up negatives", .shoulders, "Lower for 4 seconds, stand back up"),
+        Exercise("Squat", .legs, "Knees out, chest up"),
+        Exercise("Jump squat", .legs, hard: true, "Land softly, reset each rep"),
+        Exercise("Lunge", .legs, "Front knee over toes, torso tall"),
+        Exercise("Reverse lunge", .legs, "Step back, drop the knee, push through heel"),
+        Exercise("Wall sit", .legs, hold: true, gear: .wall, "Thighs parallel, back flat on wall"),
+        Exercise("Glute bridge", .legs, "Drive hips up, squeeze at the top"),
+        Exercise("Single leg glute bridge", .legs, hard: true, "Keep hips level"),
+        Exercise("Step-up (chair)", .legs, gear: .chair, "Push through the heel, no jump"),
+        Exercise("Bulgarian split squat", .legs, gear: .chair, hard: true, "Back foot on chair, drop straight down"),
+        Exercise("Calf raises", .legs, "Full stretch, pause at the top"),
+        Exercise("Chin-up", .biceps, gear: .bar, hard: true, "Palms toward you, chin over the bar"),
+        Exercise("Bodyweight curl (table edge)", .biceps, gear: .table, hard: true, "Hold the edge, curl chest to hands"),
+        Exercise("Australian row (underhand)", .biceps, gear: .table, "Palms up, elbows tight"),
+        Exercise("Diamond push-up", .triceps, hard: true, "Hands under chest, elbows in"),
+        Exercise("Close grip push-up", .triceps, "Elbows hug the ribs"),
+        Exercise("Bench dips (chair)", .triceps, gear: .chair, "Hips close to chair, elbows back"),
+        Exercise("Tricep push-ups", .triceps, hard: true, "Elbows skim ribs, full lockout"),
+        Exercise("Pike push-up hold", .triceps, hold: true, "Hold the bottom of a pike push-up")
+    ]
+}
+
+enum DayType: String {
+    case push, pull, legs, core, full
+    var title: String {
+        switch self {
+        case .push: return "Push day"
+        case .pull: return "Pull day"
+        case .legs: return "Leg day"
+        case .core: return "Core day"
+        case .full: return "Full body"
+        }
+    }
+    var sub: String {
+        switch self {
+        case .push: return "Shoulders and triceps"
+        case .pull: return "Back and biceps"
+        case .legs: return "Lower body"
+        case .core: return "Abs and stability"
+        case .full: return "A bit of everything"
+        }
+    }
+    var short: String {
+        switch self {
+        case .push: return "PU"
+        case .pull: return "PL"
+        case .legs: return "LG"
+        case .core: return "CR"
+        case .full: return "FB"
+        }
+    }
+    var template: [(Muscle, Int)] {
+        switch self {
+        case .push: return [(.shoulders, 2), (.triceps, 2), (.core, 1)]
+        case .pull: return [(.back, 3), (.biceps, 2), (.core, 1)]
+        case .legs: return [(.legs, 5), (.core, 1)]
+        case .core: return [(.core, 6)]
+        case .full: return [(.legs, 1), (.back, 1), (.shoulders, 1), (.triceps, 1), (.biceps, 1), (.core, 1)]
+        }
+    }
+}
+
+enum Goal: String, Codable, CaseIterable, Hashable {
+    case balanced = "Balanced", upper = "Upper body", abs = "Abs and core"
+    var cycle: [DayType] {
+        switch self {
+        case .balanced: return [.push, .pull, .legs, .core, .full]
+        case .upper: return [.push, .pull, .core, .push, .pull]
+        case .abs: return [.core, .legs, .core, .pull, .core]
+        }
+    }
+}
+
+struct Profile: Codable, Equatable {
+    var level = 1
+    var goal: Goal = .balanced
+    var days = 4
+    var gear: Set<Gear> = [.table, .chair, .wall]
+}
+
+struct SetLog: Codable, Identifiable {
+    var id = UUID()
+    var date: Date
+    var name: String
+    var value: Int
+    var target: Int
+    var hold: Bool
+}
+
+struct PlanItem: Identifiable {
+    let ex: Exercise
+    let sets: Int, target: Int, rest: Int
+    var id: String { ex.name }
+}
+
+struct Plan {
+    let type: DayType
+    let items: [PlanItem]
+    var minutes: Int {
+        var sec = 0
+        for it in items { sec += it.sets * ((it.ex.hold ? it.target : it.target * 3) + it.rest) }
+        return max(1, sec / 60)
+    }
+}
+
+struct Seeded: RandomNumberGenerator {
+    var s: UInt64
+    mutating func next() -> UInt64 {
+        s &+= 0x9E3779B97F4A7C15
+        var z = s
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return z ^ (z >> 31)
+    }
+}

@@ -1,0 +1,41 @@
+name: Rep
+options:
+  bundleIdPrefix: com.rep
+  deploymentTarget:
+    iOS: "16.2"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Rep:
+    type: application
+    platform: iOS
+    sources: [Rep, Shared]
+    info:
+      path: Rep/Info.plist
+      properties:
+        CFBundleDisplayName: Rep
+        UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rep.coach
+    dependencies:
+      - target: RepWidgets
+  RepWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [RepWidgets, Shared]
+    info:
+      path: RepWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Rep Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rep.coach.widgets
