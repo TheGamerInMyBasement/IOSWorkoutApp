@@ -3,7 +3,7 @@ import Charts
 
 struct ActDay: Identifiable { let day: Date; let v: Double; var id: Date { day } }
 
-struct Activity: Codable, Identifiable {
+struct ActivityEntry: Codable, Identifiable {
     var id = UUID()
     var date: Date
     var name: String
@@ -20,7 +20,7 @@ struct ActivityCard: View {
     @State var adding = false
     @State var series = ""
 
-    var recent: [Activity] { Array(store.s.activities.sorted { $0.date > $1.date }.prefix(8)) }
+    var recent: [ActivityEntry] { Array(store.s.activities.sorted { $0.date > $1.date }.prefix(8)) }
 
     var week: [String] {
         let cal = Calendar.current
@@ -33,7 +33,7 @@ struct ActivityCard: View {
         }
     }
 
-    func key(_ a: Activity) -> String { a.name + "|" + a.unit }
+    func key(_ a: ActivityEntry) -> String { a.name + "|" + a.unit }
 
     var seriesKeys: [String] {
         var seen: [String] = []
@@ -125,7 +125,7 @@ struct LogActivitySheet: View {
 
     func save() {
         guard amount > 0, !cleanName.isEmpty else { return }
-        store.s.activities.append(Activity(date: date, name: cleanName, value: amount, unit: unit))
+        store.s.activities.append(ActivityEntry(date: date, name: cleanName, value: amount, unit: unit))
         dismiss()
     }
 

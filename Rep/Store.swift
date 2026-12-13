@@ -19,7 +19,7 @@ struct Saved: Codable {
     var leverLevel = 0
     var hspuLevel = 0
     var mastered: [String] = []
-    var activities: [Activity] = []
+    var activities: [ActivityEntry] = []
     init() {}
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -37,7 +37,7 @@ struct Saved: Codable {
         leverLevel = try c.decodeIfPresent(Int.self, forKey: .leverLevel) ?? 0
         hspuLevel = try c.decodeIfPresent(Int.self, forKey: .hspuLevel) ?? 0
         mastered = try c.decodeIfPresent([String].self, forKey: .mastered) ?? []
-        activities = try c.decodeIfPresent([Activity].self, forKey: .activities) ?? []
+        activities = try c.decodeIfPresent([ActivityEntry].self, forKey: .activities) ?? []
     }
 }
 
