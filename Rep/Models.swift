@@ -4,11 +4,11 @@ extension Color {
     init(hex: UInt) {
         self.init(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
     }
-    static let bg = Color(hex: 0x0B0D14)
-    static let card = Color(hex: 0x151826)
-    static let card2 = Color(hex: 0x1E2233)
-    static let ac = Color(hex: 0x7A8BFF)
-    static let mut = Color(hex: 0x8B90A8)
+    static let bg = Color(hex: 0x000000)
+    static let card = Color(hex: 0x121214)
+    static let card2 = Color(hex: 0x202024)
+    static var ac: Color { Theme.current.color }
+    static let mut = Color(hex: 0x8E8E93)
 }
 
 enum Muscle: String, Codable, CaseIterable {
@@ -199,7 +199,8 @@ struct PlanItem: Identifiable {
     var id: String { ex.name }
 }
 
-struct Plan {
+struct Plan: Identifiable {
+    var id = UUID()
     let type: DayType
     let items: [PlanItem]
     var custom = false
@@ -227,3 +228,19 @@ struct Seeded: RandomNumberGenerator {
 
 struct CustomItem: Codable, Hashable { var name: String; var sets: Int; var target: Int }
 struct CustomWeek: Codable { var start: Date; var days: [Int: [CustomItem]] }
+
+enum Theme: String, Codable, CaseIterable {
+    case blue, green, orange, pink, purple, red, mono
+    static var current: Theme = .blue
+    var color: Color {
+        switch self {
+        case .blue: return Color(hex: 0x4C9AFF)
+        case .green: return Color(hex: 0x34D399)
+        case .orange: return Color(hex: 0xFF9F43)
+        case .pink: return Color(hex: 0xFF6B9D)
+        case .purple: return Color(hex: 0xA78BFA)
+        case .red: return Color(hex: 0xFF5A5F)
+        case .mono: return Color(hex: 0xF2F2F7)
+        }
+    }
+}

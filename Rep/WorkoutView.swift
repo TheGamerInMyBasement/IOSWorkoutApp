@@ -9,7 +9,6 @@ struct Ring: View {
             Circle().trim(from: 0, to: frac)
                 .stroke(color, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(0.5), radius: 12)
         }
     }
 }

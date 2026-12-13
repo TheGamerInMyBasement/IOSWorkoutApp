@@ -97,7 +97,6 @@ struct SkillsView: View {
     @State var branch = "Planche"
     @State var sel: SkillNode?
     @State var programs = false
-    @State var running = false
     @State var current: Plan?
     let branches = ["Planche", "Push", "Handstand", "Pull", "Levers", "Legs", "Core"]
 
@@ -108,8 +107,8 @@ struct SkillsView: View {
     }
     func train(_ n: SkillNode) {
         sel = nil
-        current = store.nodePlan(n)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { running = true }
+        let p = store.nodePlan(n)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { current = p }
     }
 
     var chips: some View {
@@ -180,8 +179,8 @@ struct SkillsView: View {
         }
         .background(Color.bg.ignoresSafeArea())
         .sheet(isPresented: $programs) { ProgramsView() }
-        .fullScreenCover(isPresented: $running) {
-            if let c = current { WorkoutView(plan: c, store: store, close: { running = false }) }
+        .fullScreenCover(item: $current) { c in
+            WorkoutView(plan: c, store: store, close: { current = nil })
         }
     }
 }

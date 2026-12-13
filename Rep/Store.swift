@@ -20,6 +20,11 @@ struct Saved: Codable {
     var hspuLevel = 0
     var mastered: [String] = []
     var activities: [ActivityEntry] = []
+    var restNudge = false
+    var theme: Theme = .blue
+    var weights: [WeightEntry] = []
+    var useLB = true
+    var read: [String] = []
     init() {}
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -38,14 +43,20 @@ struct Saved: Codable {
         hspuLevel = try c.decodeIfPresent(Int.self, forKey: .hspuLevel) ?? 0
         mastered = try c.decodeIfPresent([String].self, forKey: .mastered) ?? []
         activities = try c.decodeIfPresent([ActivityEntry].self, forKey: .activities) ?? []
+        restNudge = try c.decodeIfPresent(Bool.self, forKey: .restNudge) ?? false
+        theme = try c.decodeIfPresent(Theme.self, forKey: .theme) ?? .blue
+        weights = try c.decodeIfPresent([WeightEntry].self, forKey: .weights) ?? []
+        useLB = try c.decodeIfPresent(Bool.self, forKey: .useLB) ?? true
+        read = try c.decodeIfPresent([String].self, forKey: .read) ?? []
     }
 }
 
 final class Store: ObservableObject {
-    @Published var s: Saved { didSet { persist() } }
+    @Published var s: Saved { didSet { persist(); Theme.current = s.theme } }
     init() {
         if let d = UserDefaults.standard.data(forKey: "rep.saved"), let v = try? JSONDecoder().decode(Saved.self, from: d) { s = v }
         else { s = Saved() }
+        Theme.current = s.theme
     }
     func persist() {
         if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: "rep.saved") }
@@ -196,13 +207,48 @@ enum Notifier {
         center.add(UNNotificationRequest(identifier: "rest", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(1, secs), repeats: false)))
     }
     static func cancelRest() { center.removePendingNotificationRequests(withIdentifiers: ["rest"]) }
+    static func status(_ done: @escaping (UNAuthorizationStatus) -> Void) {
+        center.getNotificationSettings { s in DispatchQueue.main.async { done(s.authorizationStatus) } }
+    }
 
-    static func test() {
-        let c = UNMutableNotificationContent()
-        c.title = "Rep is working"
-        c.body = "Notifications are on. Time to move."
-        c.sound = .default
-        center.add(UNNotificationRequest(identifier: "test", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)))
+    static func test(after secs: Double, _ done: @escaping (String) -> Void) {
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            guard granted else {
+                DispatchQueue.main.async { done("Not allowed yet. Open iPhone Settings > Notifications > Rep and turn on Allow Notifications.") }
+                return
+            }
+            let c = UNMutableNotificationContent()
+            c.title = "Rep is working"
+            c.body = "Notifications are on. Time to move."
+            c.sound = .default
+            let req = UNNotificationRequest(identifier: "test-\(Int(Date().timeIntervalSince1970))", content: c,
+                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: secs, repeats: false))
+            center.add(req) { err in
+                DispatchQueue.main.async {
+                    if let err = err { done("Could not schedule: \(err.localizedDescription)") }
+                    else { done("Test scheduled for \(Int(secs)) seconds from now.") }
+                }
+            }
+        }
+    }
+
+    static func diagnose(_ done: @escaping (String) -> Void) {
+        center.getNotificationSettings { s in
+            center.getPendingNotificationRequests { reqs in
+                func on(_ x: UNNotificationSetting) -> String { x == .enabled ? "on" : (x == .disabled ? "OFF" : "n/a") }
+                let perm: String
+                switch s.authorizationStatus {
+                case .authorized: perm = "allowed"
+                case .denied: perm = "DENIED"
+                case .notDetermined: perm = "not asked yet"
+                case .provisional: perm = "provisional"
+                case .ephemeral: perm = "ephemeral"
+                @unknown default: perm = "unknown"
+                }
+                let text = "Permission: \(perm). Banners: \(on(s.alertSetting)). Lock screen: \(on(s.lockScreenSetting)). Sounds: \(on(s.soundSetting)). Reminders waiting: \(reqs.count)."
+                DispatchQueue.main.async { done(text) }
+            }
+        }
     }
 
     static func add(id: String, day: Date, minutes: Int, title: String, body: String) {
@@ -222,9 +268,16 @@ enum Notifier {
         guard store.s.profile != nil, store.s.remindersOn else { return }
         let msgs = ["Your future self is watching. Let’s go.", "Small reps, big changes.", "Show up today. That’s the whole job.", "Ten minutes beats zero minutes.", "Strong is built on boring consistency."]
         let cal = Calendar.current
-        for off in 0..<14 {
-            guard let day = cal.date(byAdding: .day, value: off, to: Date()),
-                  let pl = store.plan(for: day) else { continue }
+        let per = max(1, store.s.times.count + (store.s.streakSaver ? 1 : 0))
+        let horizon = min(14, max(2, 60 / per))
+        for off in 0..<horizon {
+            guard let day = cal.date(byAdding: .day, value: off, to: Date()) else { continue }
+            guard let pl = store.plan(for: day) else {
+                if store.s.restNudge, let m = store.s.times.first {
+                    add(id: "n\(off)", day: day, minutes: m, title: "Rest day", body: "Stretch, drink water and sleep well. Your muscles grow today.")
+                }
+                continue
+            }
             if store.isDone(day) { continue }
             for (k, m) in store.s.times.enumerated() {
                 add(id: "r\(off)-\(k)", day: day, minutes: m, title: "\(pl.titleText) is up",
@@ -252,5 +305,14 @@ final class LiveManager {
         guard let a = activity else { return }
         activity = nil
         Task { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+}
+
+final class NotifDelegate: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotifDelegate()
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if notification.request.identifier == "rest" { completionHandler([]) }
+        else { completionHandler([.banner, .list, .sound]) }
     }
 }

@@ -1,5 +1,7 @@
 import SwiftUI
+import UIKit
 import Charts
+import UserNotifications
 
 struct HomeView: View {
     @EnvironmentObject var store: Store
@@ -72,24 +74,24 @@ struct HomeView: View {
     }
 
     func pill(_ t: String) -> some View {
-        Text(t).font(.footnote.weight(.bold)).padding(.horizontal, 12).padding(.vertical, 6).background(Color.white.opacity(0.18), in: Capsule())
+        Text(t).font(.footnote.weight(.bold)).padding(.horizontal, 12).padding(.vertical, 6).background(Color.card2, in: Capsule())
     }
 
     func workoutCard(_ p: Plan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(p.subText).font(.subheadline).opacity(0.85)
+                Text(p.subText).font(.subheadline.weight(.semibold)).foregroundColor(Color.ac)
                 Text(p.titleText).font(.system(size: 40, weight: .heavy, design: .rounded))
                 HStack { pill("\(p.minutes) min"); pill("\(p.items.count) exercises"); if store.isDone(Date()) { pill("Done today") } }
                 Button { running = true } label: {
                     Text(store.isDone(Date()) ? "Train again" : "Start workout").font(.system(size: 18, weight: .heavy))
                         .frame(maxWidth: .infinity).padding(16)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 18))
-                        .foregroundColor(Color(hex: 0x2B2470))
+                        .background(Color.ac, in: RoundedRectangle(cornerRadius: 18))
+                        .foregroundColor(Color.bg)
                 }.padding(.top, 8)
             }
             .padding(22).foregroundColor(.white)
-            .background(LinearGradient(colors: [Color(hex: 0x6A7BFF), Color(hex: 0x8A5CFF), Color(hex: 0xC25CFF)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28))
+            .background(Color.card, in: RoundedRectangle(cornerRadius: 28))
             HStack {
                 Text("Today’s exercises").font(.headline)
                 Spacer()
@@ -156,6 +158,7 @@ struct ProgressTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Progress").font(.system(size: 38, weight: .heavy, design: .rounded))
+                CalendarCard()
                 VStack(alignment: .leading) {
                     Text("Reps per day, last 14 days").font(.headline)
                     Chart(vols) { v in
@@ -164,6 +167,7 @@ struct ProgressTab: View {
                 }
                 .padding(16).background(Color.card, in: RoundedRectangle(cornerRadius: 20))
                 ActivityCard()
+                WeightCard()
                 Text("Personal bests").font(.headline)
                 if prs.isEmpty { Text("Finish a set and your bests show up here.").foregroundColor(.mut) }
                 ForEach(Array(prs.prefix(10).enumerated()), id: \.offset) { _, pr in
@@ -186,6 +190,9 @@ struct ProgressTab: View {
 
 struct SettingsView: View {
     @EnvironmentObject var store: Store
+    @State var notifStatus: UNAuthorizationStatus = .notDetermined
+    @State var notifInfo = ""
+    func refresh() { Notifier.status { notifStatus = $0 }; Notifier.diagnose { notifInfo = $0 } }
     func timeBinding(_ k: Int) -> Binding<Date> {
         Binding(
             get: {
@@ -200,6 +207,35 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Theme") {
+                    HStack(spacing: 14) {
+                        ForEach(Theme.allCases, id: \.self) { t in
+                            Button { store.s.theme = t } label: {
+                                Circle().fill(t.color).frame(width: 34, height: 34)
+                                    .overlay(Circle().stroke(Color.white, lineWidth: store.s.theme == t ? 3 : 0))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    Text("Accent color: \(store.s.theme.rawValue.capitalized)").font(.footnote).foregroundColor(.mut)
+                }
+                Section("Notifications") {
+                    if notifStatus == .denied {
+                        Text("Notifications are off for Rep. Turn them on in iPhone Settings so reminders can reach you.").font(.footnote).foregroundColor(.mut)
+                        Button("Open iPhone Settings") {
+                            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                        }
+                    } else if notifStatus == .notDetermined {
+                        Button("Turn on notifications") {
+                            Notifier.ask()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { refresh() }
+                        }
+                    } else {
+                        Label("Notifications are on", systemImage: "checkmark.circle.fill").foregroundColor(Color.ac)
+                    }
+                    Button("Test now (keep the app open)") { Notifier.test(after: 2) { notifInfo = $0 } }
+                    Button("Test in 10 seconds (leave the app)") { Notifier.test(after: 10) { notifInfo = $0 } }
+                    if !notifInfo.isEmpty { Text(notifInfo).font(.footnote).foregroundColor(.mut) }
+                }
                 Section("Plan") {
                     PlanForm(p: Binding(get: { store.s.profile ?? Profile() }, set: { store.s.profile = $0 }))
                 }
@@ -210,8 +246,9 @@ struct SettingsView: View {
                             DatePicker("Reminder \(k + 1)", selection: timeBinding(k), displayedComponents: .hourAndMinute)
                         }
                         .onDelete { store.s.times.remove(atOffsets: $0) }
-                        if store.s.times.count < 3 { Button("Add a reminder") { store.s.times.append(12 * 60) } }
+                        if store.s.times.count < 5 { Button("Add a reminder") { store.s.times.append(12 * 60) } }
                         Toggle("Streak saver at 9 PM", isOn: $store.s.streakSaver)
+                        Toggle("Also nudge me on rest days", isOn: $store.s.restNudge)
                     }
                 }
                 Section("Progression") {
@@ -225,17 +262,16 @@ struct SettingsView: View {
                 Section("During workouts") {
                     Toggle("Alert when rest is over", isOn: $store.s.restAlerts)
                 }
-                Section {
-                    Button("Send a test notification") { Notifier.ask(); Notifier.test() }
-                }
             }
             .navigationTitle("Settings")
+            .onAppear { refresh() }
             .scrollContentBackground(.hidden)
             .background(Color.bg.ignoresSafeArea())
         }
         .onChange(of: store.s.times) { _ in Notifier.reschedule(store) }
         .onChange(of: store.s.remindersOn) { _ in Notifier.reschedule(store) }
         .onChange(of: store.s.streakSaver) { _ in Notifier.reschedule(store) }
+        .onChange(of: store.s.restNudge) { _ in Notifier.reschedule(store) }
         .onChange(of: store.s.profile) { _ in Notifier.reschedule(store) }
     }
 }

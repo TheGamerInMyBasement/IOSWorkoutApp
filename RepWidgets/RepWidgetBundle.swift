@@ -25,7 +25,7 @@ struct LockView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack { Text(st.exercise).font(.headline); Spacer(); TimerText(st: st) }
             Text(st.detail).font(.subheadline).foregroundColor(.secondary)
-            ProgressView(value: st.progress).tint(Color(red: 0.48, green: 0.55, blue: 1))
+            ProgressView(value: st.progress).tint(Color(red: 0.30, green: 0.60, blue: 1.0))
         }
         .padding()
     }
@@ -34,7 +34,7 @@ struct LockView: View {
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutAttributes.self) { ctx in
-            LockView(st: ctx.state).activityBackgroundTint(Color.black.opacity(0.85))
+            LockView(st: ctx.state).activityBackgroundTint(Color.black)
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Text(ctx.state.label).font(.headline) }

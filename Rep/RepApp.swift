@@ -1,8 +1,25 @@
 import SwiftUI
+import UIKit
+import UserNotifications
 
 @main
 struct RepApp: App {
     @StateObject var store = Store()
+    init() {
+        UNUserNotificationCenter.current().delegate = NotifDelegate.shared
+        let tab = UITabBarAppearance()
+        tab.configureWithOpaqueBackground()
+        tab.backgroundColor = .black
+        UITabBar.appearance().standardAppearance = tab
+        UITabBar.appearance().scrollEdgeAppearance = tab
+        let nav = UINavigationBarAppearance()
+        nav.configureWithOpaqueBackground()
+        nav.backgroundColor = .black
+        nav.titleTextAttributes = [.foregroundColor: UIColor.white]
+        nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+    }
     var body: some Scene {
         WindowGroup {
             RootView().environmentObject(store).preferredColorScheme(.dark)
@@ -19,8 +36,8 @@ struct RootView: View {
                 Onboarding()
             } else {
                 TabView {
+                    LearnHome().tabItem { Label("Home", systemImage: "house.fill") }
                     HomeView().tabItem { Label("Today", systemImage: "flame.fill") }
-                    LibraryView().tabItem { Label("Workouts", systemImage: "list.bullet.rectangle") }
                     ProgressTab().tabItem { Label("Progress", systemImage: "chart.bar.fill") }
                     SkillsView().tabItem { Label("Skills", systemImage: "star.fill") }
                     SettingsView().tabItem { Label("Settings", systemImage: "gearshape.fill") }
@@ -31,7 +48,7 @@ struct RootView: View {
         .background(Color.bg.ignoresSafeArea())
         .onAppear { if store.s.profile != nil && store.s.startDate == nil { store.s.startDate = Date() } }
         .onChange(of: phase) { p in
-            if p == .active { Notifier.reschedule(store) }
+            if p == .active { Notifier.ask(); Notifier.reschedule(store) }
         }
     }
 }

@@ -116,7 +116,8 @@ struct LogActivitySheet: View {
     @State var name = "Run"
     @State var valueText = "1"
     @State var unit = "miles"
-    @State var date = Date()
+    @State var date: Date
+    init(date: Date = Date()) { _date = State(initialValue: date) }
     let names = ["Run", "Walk", "Bike", "Swim", "Hike", "Stretch"]
     let units = ["miles", "km", "minutes", "reps", "steps"]
 

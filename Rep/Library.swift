@@ -59,7 +59,6 @@ struct Preset: Identifiable {
 
 struct LibraryView: View {
     @EnvironmentObject var store: Store
-    @State var running = false
     @State var current: Plan?
     @State var tag = "All"
     let tags = ["All", "Full body", "Upper", "Push", "Pull", "Legs", "Core", "Abs", "Arms", "Skills"]
@@ -85,8 +84,8 @@ struct LibraryView: View {
             .padding(18)
         }
         .background(Color.bg.ignoresSafeArea())
-        .fullScreenCover(isPresented: $running) {
-            if let c = current { WorkoutView(plan: c, store: store, close: { running = false }) }
+        .fullScreenCover(item: $current) { c in
+            WorkoutView(plan: c, store: store, close: { current = nil })
         }
     }
 
@@ -104,7 +103,6 @@ struct LibraryView: View {
             if !p.needs.isEmpty { Text("Needs: " + p.needs).font(.caption).foregroundColor(Color.ac) }
             Button {
                 current = pl
-                running = true
             } label: {
                 Text("Start").font(.system(size: 16, weight: .heavy)).frame(maxWidth: .infinity).padding(13)
                     .background(Color.ac, in: RoundedRectangle(cornerRadius: 14)).foregroundColor(Color.bg)
