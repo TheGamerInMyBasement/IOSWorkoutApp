@@ -43,7 +43,7 @@ struct WorkoutView: View {
     @ViewBuilder var content: some View {
         switch s.phase {
         case .ready: ready
-        case .work: timed(title: "Hold it", button: "Finish early") { s.finishHold() }
+        case .work: timed(title: "Hold it", button: "Finish early") { Chime.play(Chime.setData); s.finishHold() }
         case .rest: rest
         case .log: logView
         case .done: done

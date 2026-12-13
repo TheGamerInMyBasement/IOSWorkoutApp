@@ -35,7 +35,7 @@ final class Session: ObservableObject {
         if cur.ex.hold { startTimer(Double(cur.target), .work) }
         else { lv = cur.target; phase = .log }
     }
-    func saveLog() { record(lv); advance() }
+    func saveLog() { record(lv); Chime.play(Chime.setData); advance() }
     func finishHold() {
         let el = Int((total - remaining).rounded())
         timer?.invalidate()
@@ -93,6 +93,7 @@ final class Session: ObservableObject {
         timer?.invalidate()
         Notifier.cancelRest()
         phase = .done
+        Chime.play(Chime.finishData)
         store.complete(items, results)
         LiveManager.shared.end()
         UIApplication.shared.isIdleTimerDisabled = false

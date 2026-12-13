@@ -163,6 +163,7 @@ struct ProgressTab: View {
                     }.frame(height: 180)
                 }
                 .padding(16).background(Color.card, in: RoundedRectangle(cornerRadius: 20))
+                ActivityCard()
                 Text("Personal bests").font(.headline)
                 if prs.isEmpty { Text("Finish a set and your bests show up here.").foregroundColor(.mut) }
                 ForEach(Array(prs.prefix(10).enumerated()), id: \.offset) { _, pr in
