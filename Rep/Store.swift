@@ -8,11 +8,31 @@ struct Saved: Codable {
     var profile: Profile?
     var logs: [SetLog] = []
     var done: [Date] = []
-    var prog: [String: Int] = [:]
+    var adj: [String: Int] = [:]
     var remindersOn = true
     var times: [Int] = [18 * 60]
     var streakSaver = true
     var restAlerts = true
+    var bump = 1
+    var startDate: Date?
+    var custom: CustomWeek?
+    var leverLevel = 0
+    init() {}
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        profile = try c.decodeIfPresent(Profile.self, forKey: .profile)
+        logs = try c.decodeIfPresent([SetLog].self, forKey: .logs) ?? []
+        done = try c.decodeIfPresent([Date].self, forKey: .done) ?? []
+        adj = try c.decodeIfPresent([String: Int].self, forKey: .adj) ?? [:]
+        remindersOn = try c.decodeIfPresent(Bool.self, forKey: .remindersOn) ?? true
+        times = try c.decodeIfPresent([Int].self, forKey: .times) ?? [18 * 60]
+        streakSaver = try c.decodeIfPresent(Bool.self, forKey: .streakSaver) ?? true
+        restAlerts = try c.decodeIfPresent(Bool.self, forKey: .restAlerts) ?? true
+        bump = try c.decodeIfPresent(Int.self, forKey: .bump) ?? 1
+        startDate = try c.decodeIfPresent(Date.self, forKey: .startDate)
+        custom = try c.decodeIfPresent(CustomWeek.self, forKey: .custom)
+        leverLevel = try c.decodeIfPresent(Int.self, forKey: .leverLevel) ?? 0
+    }
 }
 
 final class Store: ObservableObject {
@@ -25,6 +45,14 @@ final class Store: ObservableObject {
         if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: "rep.saved") }
     }
 
+    var weeks: Int {
+        guard let d = s.startDate else { return 0 }
+        return max(0, Calendar.current.dateComponents([.day], from: d, to: Date()).day ?? 0) / 7
+    }
+    func bonus(_ e: Exercise) -> Int {
+        let b = min(weeks * s.bump, 20)
+        return e.hold ? b * 2 : b
+    }
     func rx(_ e: Exercise) -> PlanItem {
         let beg = (s.profile?.level ?? 1) == 1
         var v: Int
@@ -33,14 +61,35 @@ final class Store: ObservableObject {
             v = beg ? (e.hard ? 6 : 10) : (e.hard ? 8 : 14)
             if e.muscle == .legs { v += 4 }
         }
-        if let pr = s.prog[e.name] { v = max(e.hold ? 10 : 3, pr) }
+        v += bonus(e) + (s.adj[e.name] ?? 0)
+        v = max(e.hold ? 10 : 3, v)
         return PlanItem(ex: e, sets: beg ? 3 : 4, target: v, rest: beg ? 45 : 60)
+    }
+    func skillPlan() -> Plan {
+        func it(_ n: String, _ sets: Int, _ t: Int, _ rest: Int) -> PlanItem {
+            let e = Exercise.all.first { $0.name == n }!
+            return PlanItem(ex: e, sets: sets, target: max(3, t + (s.adj[n] ?? 0)), rest: rest)
+        }
+        let mains: [(String, Int)] = [("Frog stand", 10), ("Tuck elbow lever", 8), ("One-leg elbow lever", 6), ("Elbow lever", 5)]
+        let m = mains[min(max(s.leverLevel, 0), 3)]
+        let items = [it("Wrist prep", 2, 30, 20), it(m.0, 5, m.1, 90), it("Planche lean", 3, 15, 60), it("Hollow body hold", 3, 20, 45), it("Plank", 2, 30, 45)]
+        return Plan(type: .full, items: items, custom: true, title: "Elbow lever", sub: m.0 + " focus")
     }
 
     func plan(for date: Date, force: Bool = false, shuffle: Int = 0) -> Plan? {
         guard let p = s.profile else { return nil }
         let cal = Calendar.current
         let wd = cal.component(.weekday, from: date) - 1
+        if let cw = s.custom, date >= cw.start, date < cal.date(byAdding: .day, value: 7, to: cw.start)! {
+            var its: [PlanItem] = []
+            for ci in cw.days[wd] ?? [] {
+                if let e = Exercise.all.first(where: { $0.name == ci.name }) {
+                    its.append(PlanItem(ex: e, sets: ci.sets, target: ci.target, rest: p.level == 1 ? 45 : 60))
+                }
+            }
+            if !its.isEmpty { return Plan(type: .full, items: its, custom: true, title: "Custom workout", sub: "Your plan for today") }
+            if !force { return nil }
+        }
         let sched: [Int: [Int]] = [3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6]]
         let days = sched[p.days] ?? [1, 3, 5]
         let idx = Int((cal.startOfDay(for: date).timeIntervalSinceReferenceDate / 86400).rounded())
@@ -70,7 +119,7 @@ final class Store: ObservableObject {
         s.done.append(Date())
         for it in items {
             if let r = results[it.ex.name], r.count == it.sets, r.allSatisfy({ $0 >= it.target }) {
-                s.prog[it.ex.name] = it.target + (it.ex.hold ? 5 : 1)
+                s.adj[it.ex.name] = (s.adj[it.ex.name] ?? 0) + (it.ex.hold ? 5 : 1)
             }
         }
         Notifier.reschedule(self)
@@ -78,8 +127,7 @@ final class Store: ObservableObject {
     func rate(_ items: [PlanItem], _ d: Int) {
         for it in items {
             let step = it.ex.hold ? 5 : 1
-            if d > 0 { s.prog[it.ex.name] = (s.prog[it.ex.name] ?? it.target) + step }
-            else if d < 0 { s.prog[it.ex.name] = max(it.ex.hold ? 10 : 3, it.target - step) }
+            if d != 0 { s.adj[it.ex.name] = (s.adj[it.ex.name] ?? 0) + d * step }
         }
     }
     func isDone(_ d: Date) -> Bool { s.done.contains { Calendar.current.isDate($0, inSameDayAs: d) } }
@@ -152,7 +200,7 @@ enum Notifier {
                   let pl = store.plan(for: day) else { continue }
             if store.isDone(day) { continue }
             for (k, m) in store.s.times.enumerated() {
-                add(id: "r\(off)-\(k)", day: day, minutes: m, title: "\(pl.type.title) is up",
+                add(id: "r\(off)-\(k)", day: day, minutes: m, title: "\(pl.titleText) is up",
                     body: "\(pl.items.count) exercises, about \(pl.minutes) min. " + msgs[(off + k) % msgs.count])
             }
             if store.s.streakSaver {

@@ -29,7 +29,7 @@ final class Session: ObservableObject {
     }
     func begin() {
         UIApplication.shared.isIdleTimerDisabled = true
-        LiveManager.shared.start(title: plan.type.title, state: liveState())
+        LiveManager.shared.start(title: plan.titleText, state: liveState())
     }
     func primary() {
         if cur.ex.hold { startTimer(Double(cur.target), .work) }

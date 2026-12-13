@@ -12,7 +12,7 @@ extension Color {
 }
 
 enum Muscle: String, Codable, CaseIterable {
-    case core, back, shoulders, legs, biceps, triceps
+    case core, back, shoulders, legs, biceps, triceps, skill
     var color: Color {
         switch self {
         case .core: return Color(hex: 0xFFB454)
@@ -21,6 +21,7 @@ enum Muscle: String, Codable, CaseIterable {
         case .legs: return Color(hex: 0xFF7A8A)
         case .biceps: return Color(hex: 0x6FB1FF)
         case .triceps: return Color(hex: 0xFFD166)
+        case .skill: return Color(hex: 0xFF9F43)
         }
     }
 }
@@ -73,7 +74,13 @@ struct Exercise: Identifiable, Hashable {
         Exercise("Close grip push-up", .triceps, "Elbows hug the ribs"),
         Exercise("Bench dips (chair)", .triceps, gear: .chair, "Hips close to chair, elbows back"),
         Exercise("Tricep push-ups", .triceps, hard: true, "Elbows skim ribs, full lockout"),
-        Exercise("Pike push-up hold", .triceps, hold: true, "Hold the bottom of a pike push-up")
+        Exercise("Pike push-up hold", .triceps, hold: true, "Hold the bottom of a pike push-up"),
+        Exercise("Wrist prep", .skill, hold: true, "Fingers back, rock forward slowly"),
+        Exercise("Planche lean", .skill, hold: true, hard: true, "Shoulders past hands, arms locked"),
+        Exercise("Frog stand", .skill, hold: true, hard: true, "Knees on upper arms, lean forward"),
+        Exercise("Tuck elbow lever", .skill, hold: true, hard: true, "Elbows in belly, knees tucked, feet float"),
+        Exercise("One-leg elbow lever", .skill, hold: true, hard: true, "One leg tucked, one leg reaching out"),
+        Exercise("Elbow lever", .skill, hold: true, hard: true, "Body flat like a table on your elbows")
     ]
 }
 
@@ -153,6 +160,11 @@ struct PlanItem: Identifiable {
 struct Plan {
     let type: DayType
     let items: [PlanItem]
+    var custom = false
+    var title: String? = nil
+    var sub: String? = nil
+    var titleText: String { title ?? type.title }
+    var subText: String { sub ?? type.sub }
     var minutes: Int {
         var sec = 0
         for it in items { sec += it.sets * ((it.ex.hold ? it.target : it.target * 3) + it.rest) }
@@ -170,3 +182,6 @@ struct Seeded: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
+
+struct CustomItem: Codable, Hashable { var name: String; var sets: Int; var target: Int }
+struct CustomWeek: Codable { var start: Date; var days: [Int: [CustomItem]] }

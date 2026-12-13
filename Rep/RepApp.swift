@@ -21,12 +21,14 @@ struct RootView: View {
                 TabView {
                     HomeView().tabItem { Label("Today", systemImage: "flame.fill") }
                     ProgressTab().tabItem { Label("Progress", systemImage: "chart.bar.fill") }
+                    SkillsView().tabItem { Label("Skills", systemImage: "star.fill") }
                     SettingsView().tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 }
             }
         }
         .tint(Color.ac)
         .background(Color.bg.ignoresSafeArea())
+        .onAppear { if store.s.profile != nil && store.s.startDate == nil { store.s.startDate = Date() } }
         .onChange(of: phase) { p in
             if p == .active { Notifier.reschedule(store) }
         }
@@ -64,6 +66,7 @@ struct Onboarding: View {
                 Section {
                     Button("Build my plan") {
                         store.s.profile = p
+                        store.s.startDate = Date()
                         Notifier.ask()
                         Notifier.reschedule(store)
                     }.font(.headline)

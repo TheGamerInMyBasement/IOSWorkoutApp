@@ -6,6 +6,7 @@ struct HomeView: View {
     @State var force = false
     @State var shuffle = 0
     @State var running = false
+    @State var tut: Exercise?
 
     var plan: Plan? { store.plan(for: Date(), force: force, shuffle: shuffle) }
 
@@ -28,6 +29,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $running) {
             if let p = plan { WorkoutView(plan: p, store: store, close: { running = false }) }
         }
+        .sheet(item: $tut) { ex in TutorialSheet(ex: ex) }
     }
 
     func stat(_ v: String, _ l: String) -> some View {
@@ -55,8 +57,8 @@ struct HomeView: View {
     func workoutCard(_ p: Plan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(p.type.sub).font(.subheadline).opacity(0.85)
-                Text(p.type.title).font(.system(size: 40, weight: .heavy, design: .rounded))
+                Text(p.subText).font(.subheadline).opacity(0.85)
+                Text(p.titleText).font(.system(size: 40, weight: .heavy, design: .rounded))
                 HStack { pill("\(p.minutes) min"); pill("\(p.items.count) exercises"); if store.isDone(Date()) { pill("Done today") } }
                 Button { running = true } label: {
                     Text(store.isDone(Date()) ? "Train again" : "Start workout").font(.system(size: 18, weight: .heavy))
@@ -85,6 +87,7 @@ struct HomeView: View {
                         .background(Color.card2, in: Capsule())
                 }
                 .padding(13).background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+                .onTapGesture { tut = it.ex }
             }
         }
     }
@@ -99,7 +102,7 @@ struct WeekStrip: View {
                 let pl = store.plan(for: d)
                 VStack(spacing: 3) {
                     Text(d.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundColor(.mut)
-                    Text(pl?.type.short ?? "–").font(.footnote.bold())
+                    Text(pl.map { $0.custom ? "CU" : $0.type.short } ?? "–").font(.footnote.bold())
                     Image(systemName: store.isDone(d) ? "checkmark.circle.fill" : "circle").font(.caption2)
                         .foregroundColor(store.isDone(d) ? Color.ac : Color.card2)
                 }
@@ -188,6 +191,14 @@ struct SettingsView: View {
                         if store.s.times.count < 3 { Button("Add a reminder") { store.s.times.append(12 * 60) } }
                         Toggle("Streak saver at 9 PM", isOn: $store.s.streakSaver)
                     }
+                }
+                Section("Progression") {
+                    Stepper("Add \(store.s.bump) rep\(store.s.bump == 1 ? "" : "s") every week", value: $store.s.bump, in: 0...3)
+                    Text("Holds go up 2 seconds per step. You are in week \(store.weeks + 1).").font(.footnote).foregroundColor(.mut)
+                    Button("Restart the week counter") { store.s.startDate = Date() }
+                }
+                Section("Custom week") {
+                    NavigationLink("Build a custom week") { CustomWeekView() }
                 }
                 Section("During workouts") {
                     Toggle("Alert when rest is over", isOn: $store.s.restAlerts)

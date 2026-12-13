@@ -66,6 +66,7 @@ struct WorkoutView: View {
     var ready: some View {
         VStack(spacing: 14) {
             chip("\(s.cur.ex.muscle.rawValue.capitalized) · \(s.i + 1) of \(s.items.count)")
+            FigureView(ex: s.cur.ex).frame(height: 170).id(s.cur.ex.name)
             Text(s.cur.ex.name).font(.system(size: 32, weight: .heavy, design: .rounded)).multilineTextAlignment(.center)
             HStack(alignment: .lastTextBaseline, spacing: 6) {
                 Text("\(s.cur.target)").font(.system(size: 96, weight: .heavy, design: .rounded)).foregroundColor(col)
