@@ -30,7 +30,7 @@ struct Motion {
         "oneLeg": ([10,58,20,62,40,72,32,86,45,62,58,72,46,76], [10,58,20,62,42,72,34,86,45,62,65,62,88,62]),
         "frog": ([12,66,22,62,30,72,26,86,48,56,34,66,52,68], [12,65,22,61,30,72,26,86,48,55,34,65,52,67]),
         "planche": ([8,44,18,50,20,66,20,82,55,64,73,73,90,82], [8,45,18,51,20,66,20,82,55,65,73,74,90,82]),
-        "wrist": ([20,48,30,52,31,66,32,80,62,56,66,78,76,88], [22,50,32,54,32,66,32,80,56,58,62,78,72,88]),
+        "wrist": ([20,46,30,50,30,70,30,90,62,52,64,80,76,90], [12,54,26,56,28,74,30,90,52,56,60,80,72,90]),
         "hspu": ([46,76,42,66,42,78,42,90,42,42,42,26,42,10], [46,90,42,80,54,84,42,90,42,56,42,40,42,24]),
         "hang": ([48,20,50,30,54,20,56,8,50,55,50,72,50,88], [48,21,50,31,54,21,56,8,50,56,50,73,50,88]),
         "tuckFl": ([22,28,32,30,32,19,32,8,50,32,58,40,46,44], [22,29,32,31,32,19,32,8,50,33,58,41,46,45]),
@@ -152,42 +152,241 @@ struct PropShape: Shape {
     }
 }
 
+enum Painter {
+    static func pt(_ a: [Double], _ b: [Double], _ i: Int, _ t: Double, _ s: CGSize) -> CGPoint {
+        let x = (a[i * 2] + (b[i * 2] - a[i * 2]) * t) / 100
+        let y = (a[i * 2 + 1] + (b[i * 2 + 1] - a[i * 2 + 1]) * t) / 100
+        return CGPoint(x: x * Double(s.width), y: y * Double(s.height))
+    }
+    static func line(_ ctx: inout GraphicsContext, _ pts: [CGPoint], _ w: CGFloat, _ c: Color) {
+        var p = Path()
+        p.move(to: pts[0])
+        for q in pts.dropFirst() { p.addLine(to: q) }
+        ctx.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
+    }
+    static func dot(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: CGFloat, _ col: Color) {
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(col))
+    }
+    static func draw(_ ctx: inout GraphicsContext, size s: CGSize, m: Motion, t: Double, color: Color, ghosts: Bool = true) {
+        let k = s.width / 300
+        let rect = CGRect(origin: .zero, size: s)
+        func joints(_ tt: Double) -> [CGPoint] { (0..<7).map { pt(m.a, m.b, $0, tt, s) } }
+        // floor shadow and props
+        ctx.fill(Path(ellipseIn: CGRect(x: s.width * 0.18, y: s.height * 0.915, width: s.width * 0.64, height: s.height * 0.03)), with: .color(Color.white.opacity(0.09)))
+        ctx.stroke(PropShape(prop: m.prop).path(in: rect), with: .color(Color.mut.opacity(0.75)),
+                   style: StrokeStyle(lineWidth: 5 * k, lineCap: .round, lineJoin: .round))
+        // ghosts of the start and end positions show the full range of motion
+        if ghosts {
+            for g in [0.0, 1.0] {
+                let j = joints(g)
+                line(&ctx, [j[1], j[4], j[5], j[6]], 4 * k, color.opacity(0.2))
+                line(&ctx, [j[1], j[2], j[3]], 4 * k, color.opacity(0.2))
+            }
+        }
+        let j = joints(t)
+        let off = CGPoint(x: -s.width * 0.028, y: s.height * 0.012)
+        let far = color.opacity(0.4)
+        line(&ctx, [j[1], j[2], j[3]].map { CGPoint(x: $0.x + off.x, y: $0.y + off.y) }, 12 * k, far)
+        line(&ctx, [j[4], j[5], j[6]].map { CGPoint(x: $0.x + off.x, y: $0.y + off.y) }, 15 * k, far)
+        line(&ctx, [j[1], j[4]], 26 * k, color)                  // torso
+        line(&ctx, [j[4], j[5], j[6]], 16 * k, color)            // near leg
+        line(&ctx, [j[1], j[2], j[3]], 13 * k, color)            // near arm
+        dot(&ctx, j[2], 6.5 * k, Color.white.opacity(0.35))      // elbow
+        dot(&ctx, j[5], 7.5 * k, Color.white.opacity(0.35))      // knee
+        dot(&ctx, j[3], 7 * k, Color.white)                      // hand
+        dot(&ctx, j[6], 8 * k, Color.white)                      // foot
+        line(&ctx, [j[1], j[0]], 9 * k, color)                   // neck
+        dot(&ctx, j[0], s.width * 0.062, Color.white)            // head
+    }
+}
+
 struct FigureView: View {
     let ex: Exercise
-    @State var t: CGFloat = 0
     var body: some View {
         let m = Motion.style(for: ex)
-        ZStack {
-            PropShape(prop: m.prop).stroke(Color.mut.opacity(0.6), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-            Figure(t: t, a: m.a, b: m.b)
-                .stroke(ex.muscle.color, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+        TimelineView(.animation) { tl in
+            let secs = tl.date.timeIntervalSinceReferenceDate
+            let period = ex.hold ? 3.2 : 1.8
+            let phase = secs.truncatingRemainder(dividingBy: period) / period
+            let t = 0.5 - 0.5 * cos(phase * 2 * Double.pi)
+            Canvas { ctx, size in
+                Painter.draw(&ctx, size: size, m: m, t: t, color: ex.muscle.color)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
-        .onAppear {
-            withAnimation(.easeInOut(duration: ex.hold ? 2.4 : 1.2).repeatForever(autoreverses: true)) { t = 1 }
+    }
+}
+
+struct PoseThumb: View {
+    let ex: Exercise
+    let end: Bool
+    var body: some View {
+        let m = Motion.style(for: ex)
+        Canvas { ctx, size in
+            Painter.draw(&ctx, size: size, m: m, t: end ? 1 : 0, color: ex.muscle.color, ghosts: false)
         }
+        .aspectRatio(1, contentMode: .fit)
+    }
+}
+
+enum Steps {
+    static let table: [String: [String]] = [
+        "Wrist prep": ["Kneel on the floor and place your palms flat, fingers pointing forward.",
+                       "Rock your weight slowly forward over your hands, then back. Keep your palms pressed down.",
+                       "Turn your fingers out to the sides, then back toward your knees, repeating the slow rocking each time.",
+                       "Finish with gentle wrist circles. Stay pain-free the whole time."],
+        "Plank": ["Place your forearms on the floor with elbows under your shoulders.",
+                  "Squeeze your glutes and abs so your body makes one straight line.",
+                  "Keep your neck long and breathe. Stop when your hips sag."],
+        "Push-ups": ["Hands under your shoulders, body in a straight line.",
+                     "Lower until your chest almost touches the floor, elbows about 45 degrees from your body.",
+                     "Press the floor away until your arms are straight."],
+        "Pull-ups": ["Hang from the bar with straight arms and shoulders pulled down.",
+                     "Pull your elbows toward your ribs until your chin passes the bar.",
+                     "Lower slowly to a full hang."],
+        "Chin-up": ["Grip the bar with your palms facing you.",
+                    "Pull until your chin passes the bar.",
+                    "Lower slowly to a full hang."],
+        "Squat": ["Stand with feet shoulder width apart and chest up.",
+                  "Sit your hips back and down with knees over your toes.",
+                  "Stand by pushing through your whole foot."],
+        "Pike push-ups": ["Start in an upside-down V with your hips high.",
+                          "Bend your elbows and lower your head toward the floor between your hands.",
+                          "Press back up to the V."],
+        "Wall handstand hold": ["Place your hands a hand-width from the wall.",
+                                "Walk or kick up until your belly faces the wall.",
+                                "Push tall through your shoulders and hold. Come down safely, one foot at a time."],
+        "Planche lean": ["Start in a high plank.",
+                         "Lean your shoulders forward past your hands with locked elbows.",
+                         "Push the floor away and hold with a straight body."],
+        "Frog stand": ["Squat with your hands flat on the floor.",
+                       "Place your knees on the backs of your upper arms.",
+                       "Lean forward until your feet float, and hold."],
+        "Tuck elbow lever": ["Hands on the floor, fingers pointing out or back.",
+                             "Tuck your elbows into your belly, just above the hips.",
+                             "Lean forward until your feet lift, knees tucked."],
+        "Elbow lever": ["Hands on the floor, fingers pointing out or back.",
+                        "Tuck your elbows into your belly, just above the hips.",
+                        "Lean forward, lift the feet, then extend your legs into a flat body."],
+        "Hollow body hold": ["Lie on your back with your arms overhead.",
+                             "Press your lower back into the floor.",
+                             "Lift your shoulders and legs and hold the shape."],
+        "Dead hang": ["Grip the bar with straight arms.",
+                      "Pull your shoulders down away from your ears.",
+                      "Hold and breathe."],
+        "L-sit": ["Press down on the floor with straight arms.",
+                  "Lift your hips and legs off the floor.",
+                  "Keep your legs straight and level."]
+    ]
+}
+
+struct HandShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width, h = r.height
+        p.addRoundedRect(in: CGRect(x: r.minX + w * 0.1, y: r.minY + h * 0.45, width: w * 0.8, height: h * 0.5), cornerSize: CGSize(width: 6, height: 6))
+        for i in 0..<4 {
+            let x = r.minX + w * (0.18 + 0.21 * CGFloat(i))
+            let top = r.minY + h * ((i == 1 || i == 2) ? 0.0 : 0.1)
+            p.move(to: CGPoint(x: x, y: r.minY + h * 0.45))
+            p.addLine(to: CGPoint(x: x, y: top))
+        }
+        p.move(to: CGPoint(x: r.minX + w * 0.1, y: r.minY + h * 0.72))
+        p.addLine(to: CGPoint(x: r.minX - w * 0.08, y: r.minY + h * 0.52))
+        return p
+    }
+}
+
+struct HandGlyph: View {
+    let angle: Double
+    let label: String
+    var body: some View {
+        VStack(spacing: 6) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12).fill(Color.card2)
+                HandShape()
+                    .stroke(Color.ac, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    .frame(width: 30, height: 38)
+                    .rotationEffect(.degrees(angle))
+            }
+            .frame(height: 64)
+            Text(label).font(.caption2).foregroundColor(.mut).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
 struct TutorialSheet: View {
     let ex: Exercise
     @Environment(\.dismiss) var dismiss
+
     var meta: String {
         var s = ex.muscle.rawValue.capitalized + " · " + (ex.hold ? "timed hold" : "reps")
         if let g = ex.gear { s += " · needs " + g.rawValue.lowercased() }
         return s
     }
-    var body: some View {
-        VStack(spacing: 14) {
-            Text(ex.name).font(.system(size: 28, weight: .heavy, design: .rounded)).multilineTextAlignment(.center).padding(.top, 24)
-            FigureView(ex: ex).frame(height: 280)
-                .frame(maxWidth: .infinity).background(Color.card, in: RoundedRectangle(cornerRadius: 24))
-            Text(ex.cue).font(.title3).multilineTextAlignment(.center)
-            Text(meta).foregroundColor(.mut)
-            Spacer()
-            Button("Got it") { dismiss() }.buttonStyle(.borderedProminent)
+    var steps: [String] { Steps.table[ex.name] ?? [ex.cue] }
+    var showThumbs: Bool { !ex.hold || ex.name == "Wrist prep" }
+
+    func thumb(_ label: String, _ end: Bool) -> some View {
+        VStack(spacing: 6) {
+            PoseThumb(ex: ex, end: end).frame(height: 130)
+                .frame(maxWidth: .infinity).background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+            Text(label).font(.caption.weight(.bold)).foregroundColor(.mut)
         }
-        .padding(20)
+    }
+
+    var handRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Hand positions").font(.headline)
+            HStack(spacing: 10) {
+                HandGlyph(angle: 0, label: "Fingers forward")
+                HandGlyph(angle: 90, label: "Fingers out")
+                HandGlyph(angle: 180, label: "Fingers back")
+                VStack(spacing: 6) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12).fill(Color.card2)
+                        Image(systemName: "arrow.triangle.2.circlepath").font(.title2).foregroundColor(Color.ac)
+                    }.frame(height: 64)
+                    Text("Wrist circles").font(.caption2).foregroundColor(.mut)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            Text("Rock forward and back in each position for 5 to 8 slow reps. Go gently with fingers back.")
+                .font(.footnote).foregroundColor(.mut)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Text(ex.name).font(.system(size: 28, weight: .heavy, design: .rounded)).multilineTextAlignment(.center).padding(.top, 24)
+                FigureView(ex: ex).frame(height: 320)
+                    .frame(maxWidth: .infinity).background(Color.card, in: RoundedRectangle(cornerRadius: 24))
+                if showThumbs {
+                    HStack(spacing: 12) {
+                        thumb("Start", false)
+                        thumb("End", true)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("How to do it").font(.headline)
+                    ForEach(steps.indices, id: \.self) { i in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text("\(i + 1)").font(.footnote.bold()).frame(width: 24, height: 24)
+                                .background(Color.ac, in: Circle()).foregroundColor(Color.bg)
+                            Text(steps[i])
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if ex.name == "Wrist prep" { handRow }
+                Text(meta).foregroundColor(.mut)
+                Button("Got it") { dismiss() }.buttonStyle(.borderedProminent)
+            }
+            .padding(20)
+        }
         .background(Color.bg.ignoresSafeArea())
     }
 }

@@ -203,7 +203,7 @@ struct NodeSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(node.id).font(.system(size: 28, weight: .heavy, design: .rounded)).padding(.top, 24)
                 Text(node.branch + " branch").foregroundColor(col)
-                FigureView(ex: ex).frame(height: 230)
+                FigureView(ex: ex).frame(height: 300)
                     .frame(maxWidth: .infinity).background(Color.card, in: RoundedRectangle(cornerRadius: 22))
                 Text("Goal to master").font(.headline).padding(.top, 4)
                 Text(node.goal)
