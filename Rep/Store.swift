@@ -17,6 +17,8 @@ struct Saved: Codable {
     var startDate: Date?
     var custom: CustomWeek?
     var leverLevel = 0
+    var hspuLevel = 0
+    var mastered: [String] = []
     init() {}
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -32,6 +34,8 @@ struct Saved: Codable {
         startDate = try c.decodeIfPresent(Date.self, forKey: .startDate)
         custom = try c.decodeIfPresent(CustomWeek.self, forKey: .custom)
         leverLevel = try c.decodeIfPresent(Int.self, forKey: .leverLevel) ?? 0
+        hspuLevel = try c.decodeIfPresent(Int.self, forKey: .hspuLevel) ?? 0
+        mastered = try c.decodeIfPresent([String].self, forKey: .mastered) ?? []
     }
 }
 
@@ -65,22 +69,41 @@ final class Store: ObservableObject {
         v = max(e.hold ? 10 : 3, v)
         return PlanItem(ex: e, sets: beg ? 3 : 4, target: v, rest: beg ? 45 : 60)
     }
-    func skillPlan() -> Plan {
+    func nodePlan(_ n: SkillNode) -> Plan {
+        func it(_ name: String, _ sets: Int, _ t: Int, _ rest: Int) -> PlanItem? {
+            guard let e = Exercise.all.first(where: { $0.name == name }) else { return nil }
+            return PlanItem(ex: e, sets: sets, target: max(e.hold ? 3 : 1, t + (s.adj[name] ?? 0)), rest: rest)
+        }
+        var items: [PlanItem] = []
+        if ["Planche", "Handstand", "Levers", "Push"].contains(n.branch), let w = it("Wrist prep", 2, 30, 20) { items.append(w) }
+        if let m = it(n.id, n.sets, n.target, 90) { items.append(m) }
+        for p in n.after.prefix(2) {
+            if let node = SkillTree.node(p), let x = it(p, 3, node.target, 60) { items.append(x) }
+        }
+        return Plan(type: .full, items: items, custom: true, title: n.id, sub: n.branch + " skill")
+    }
+    func skillPlan(_ kind: Int) -> Plan {
         func it(_ n: String, _ sets: Int, _ t: Int, _ rest: Int) -> PlanItem {
             let e = Exercise.all.first { $0.name == n }!
             return PlanItem(ex: e, sets: sets, target: max(3, t + (s.adj[n] ?? 0)), rest: rest)
         }
-        let mains: [(String, Int)] = [("Frog stand", 10), ("Tuck elbow lever", 8), ("One-leg elbow lever", 6), ("Elbow lever", 5)]
-        let m = mains[min(max(s.leverLevel, 0), 3)]
-        let items = [it("Wrist prep", 2, 30, 20), it(m.0, 5, m.1, 90), it("Planche lean", 3, 15, 60), it("Hollow body hold", 3, 20, 45), it("Plank", 2, 30, 45)]
-        return Plan(type: .full, items: items, custom: true, title: "Elbow lever", sub: m.0 + " focus")
+        if kind == 0 {
+            let mains: [(String, Int)] = [("Frog stand", 10), ("Tuck elbow lever", 8), ("One-leg elbow lever", 6), ("Elbow lever", 5)]
+            let m = mains[min(max(s.leverLevel, 0), 3)]
+            let items = [it("Wrist prep", 2, 30, 20), it(m.0, 5, m.1, 90), it("Planche lean", 3, 15, 60), it("Hollow body hold", 3, 20, 45), it("Plank", 2, 30, 45)]
+            return Plan(type: .full, items: items, custom: true, title: "Elbow lever", sub: m.0 + " focus")
+        }
+        let mains: [(String, Int, Int)] = [("Elevated pike push-ups", 4, 8), ("Wall handstand hold", 4, 20), ("Handstand push-up negatives", 5, 3), ("Wall handstand push-up", 5, 3)]
+        let m = mains[min(max(s.hspuLevel, 0), 3)]
+        let items = [it("Wrist prep", 2, 30, 20), it(m.0, m.1, m.2, 120), it("Pike push-ups", 3, 8, 60), it("Close grip push-up", 3, 8, 60), it("Hollow body hold", 3, 20, 45)]
+        return Plan(type: .full, items: items, custom: true, title: "Handstand push-up", sub: m.0 + " focus")
     }
 
-    func plan(for date: Date, force: Bool = false, shuffle: Int = 0) -> Plan? {
+    func plan(for date: Date, force: Bool = false, shuffle: Int = 0, type forced: DayType? = nil) -> Plan? {
         guard let p = s.profile else { return nil }
         let cal = Calendar.current
         let wd = cal.component(.weekday, from: date) - 1
-        if let cw = s.custom, date >= cw.start, date < cal.date(byAdding: .day, value: 7, to: cw.start)! {
+        if forced == nil, let cw = s.custom, date >= cw.start, date < cal.date(byAdding: .day, value: 7, to: cw.start)! {
             var its: [PlanItem] = []
             for ci in cw.days[wd] ?? [] {
                 if let e = Exercise.all.first(where: { $0.name == ci.name }) {
@@ -94,7 +117,8 @@ final class Store: ObservableObject {
         let days = sched[p.days] ?? [1, 3, 5]
         let idx = Int((cal.startOfDay(for: date).timeIntervalSinceReferenceDate / 86400).rounded())
         var type = DayType.full
-        if days.contains(wd) {
+        if let f = forced { type = f }
+        else if days.contains(wd) {
             let c = p.goal.cycle
             type = c[((idx % c.count) + c.count) % c.count]
         } else if !force { return nil }
@@ -104,6 +128,7 @@ final class Store: ObservableObject {
             var pool = Exercise.all.filter { e in
                 e.muscle == m && (e.gear == nil || p.gear.contains(e.gear!))
             }
+            if type == .abs { pool = pool.filter { Exercise.absNames.contains($0.name) } }
             pool.shuffle(using: &rng)
             if p.level == 1 { pool.sort { !$0.hard && $1.hard } }
             for e in pool.prefix(n) { items.append(rx(e)) }
@@ -119,14 +144,14 @@ final class Store: ObservableObject {
         s.done.append(Date())
         for it in items {
             if let r = results[it.ex.name], r.count == it.sets, r.allSatisfy({ $0 >= it.target }) {
-                s.adj[it.ex.name] = (s.adj[it.ex.name] ?? 0) + (it.ex.hold ? 5 : 1)
+                s.adj[it.ex.name] = (s.adj[it.ex.name] ?? 0) + (it.ex.hold ? (it.ex.muscle == .skill ? 1 : 5) : 1)
             }
         }
         Notifier.reschedule(self)
     }
     func rate(_ items: [PlanItem], _ d: Int) {
         for it in items {
-            let step = it.ex.hold ? 5 : 1
+            let step = it.ex.hold ? (it.ex.muscle == .skill ? 1 : 5) : 1
             if d != 0 { s.adj[it.ex.name] = (s.adj[it.ex.name] ?? 0) + d * step }
         }
     }

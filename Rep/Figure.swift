@@ -30,7 +30,20 @@ struct Motion {
         "oneLeg": ([10,58,20,62,40,72,32,86,45,62,58,72,46,76], [10,58,20,62,42,72,34,86,45,62,65,62,88,62]),
         "frog": ([12,66,22,62,30,72,26,86,48,56,34,66,52,68], [12,65,22,61,30,72,26,86,48,55,34,65,52,67]),
         "planche": ([8,44,18,50,20,66,20,82,55,64,73,73,90,82], [8,45,18,51,20,66,20,82,55,65,73,74,90,82]),
-        "wrist": ([20,48,30,52,31,66,32,80,62,56,66,78,76,88], [22,50,32,54,32,66,32,80,56,58,62,78,72,88])
+        "wrist": ([20,48,30,52,31,66,32,80,62,56,66,78,76,88], [22,50,32,54,32,66,32,80,56,58,62,78,72,88]),
+        "hspu": ([46,76,42,66,42,78,42,90,42,42,42,26,42,10], [46,90,42,80,54,84,42,90,42,56,42,40,42,24]),
+        "hang": ([48,20,50,30,54,20,56,8,50,55,50,72,50,88], [48,21,50,31,54,21,56,8,50,56,50,73,50,88]),
+        "tuckFl": ([22,28,32,30,32,19,32,8,50,32,58,40,46,44], [22,29,32,31,32,19,32,8,50,33,58,41,46,45]),
+        "tuckFl2": ([20,28,32,30,32,19,32,8,50,30,62,36,52,40], [20,29,32,31,32,19,32,8,50,31,62,37,52,41]),
+        "fl": ([22,28,32,30,32,19,32,8,52,30,70,30,90,30], [22,29,32,31,32,19,32,8,52,31,70,31,90,31]),
+        "tuckPl": ([14,58,24,60,26,74,26,86,44,60,56,68,44,70], [14,57,24,59,26,74,26,86,44,59,56,67,44,69]),
+        "tuckPl2": ([12,56,22,58,25,72,25,86,46,58,60,60,44,66], [12,55,22,57,25,72,25,86,46,57,60,59,44,65]),
+        "planchePl": ([10,58,22,62,25,75,26,86,48,62,68,62,90,62], [10,57,22,61,25,75,26,86,48,61,68,61,90,61]),
+        "pseudo": ([8,44,18,50,20,66,20,82,55,64,73,73,90,82], [8,62,18,68,30,76,20,82,55,76,73,80,90,83]),
+        "lsit": ([40,32,40,44,41,65,41,86,40,70,62,70,84,70], [40,33,40,45,41,65,41,86,40,71,62,71,84,71]),
+        "vsit": ([40,32,40,44,41,65,41,86,40,70,58,56,76,42], [40,33,40,45,41,65,41,86,40,71,58,57,76,43]),
+        "dragon": ([14,78,24,76,14,86,24,90,30,50,34,32,36,14], [14,78,24,76,14,86,24,90,48,68,66,64,86,60]),
+        "flag": ([24,38,34,42,36,32,34,22,56,44,74,44,90,44], [24,37,34,41,36,31,34,21,56,43,74,43,90,43])
     ]
 
     static func style(for e: Exercise) -> Motion {
@@ -38,12 +51,29 @@ struct Motion {
         func has(_ k: String...) -> Bool { k.contains { n.contains($0) } }
         var key = "plank"
         var prop = Prop.none
-        if has("tuck elbow") { key = "tuckLever" }
+        if has("advanced tuck front") { key = "tuckFl2"; prop = .bar }
+        else if has("tuck front") { key = "tuckFl"; prop = .bar }
+        else if has("front lever") { key = "fl"; prop = .bar }
+        else if has("advanced tuck planche") { key = "tuckPl2" }
+        else if has("tuck planche") { key = "tuckPl" }
+        else if has("straddle planche", "full planche") { key = "planchePl" }
+        else if has("pseudo planche") { key = "pseudo" }
+        else if has("l-sit") { key = "lsit" }
+        else if has("v-sit") { key = "vsit" }
+        else if has("dragon flag") { key = "dragon" }
+        else if has("human flag") { key = "flag"; prop = .wallL }
+        else if has("muscle-up") { key = "pull"; prop = .bar }
+        else if has("freestanding") { key = "wallhold" }
+        else if has("shrimp", "pistol") { key = "squat" }
+        else if has("one-arm push") { key = "pushup" }
+        else if has("tuck elbow") { key = "tuckLever" }
         else if has("one-leg") { key = "oneLeg" }
         else if has("elbow lever") { key = "lever" }
         else if has("frog") { key = "frog" }
         else if has("planche") { key = "planche" }
         else if has("wrist") { key = "wrist" }
+        else if has("handstand push") { key = "hspu"; prop = .wallR }
+        else if has("dead hang") { key = "hang"; prop = .bar }
         else if has("chin", "pull-up") { key = "pull"; prop = .bar }
         else if has("row", "curl") { key = "row"; prop = .table }
         else if has("pike") { key = "pike" }

@@ -7,8 +7,9 @@ struct HomeView: View {
     @State var shuffle = 0
     @State var running = false
     @State var tut: Exercise?
+    @State var pick: DayType?
 
-    var plan: Plan? { store.plan(for: Date(), force: force, shuffle: shuffle) }
+    var plan: Plan? { store.plan(for: Date(), force: force, shuffle: shuffle, type: pick) }
 
     var body: some View {
         ScrollView {
@@ -16,6 +17,7 @@ struct HomeView: View {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).month().day())).foregroundColor(.mut)
                 Text("Today").font(.system(size: 38, weight: .heavy, design: .rounded))
                 WeekStrip()
+                chipRow
                 if let p = plan { workoutCard(p) } else { restCard }
                 HStack(spacing: 10) {
                     stat("\(store.streak)", "day streak")
@@ -30,6 +32,25 @@ struct HomeView: View {
             if let p = plan { WorkoutView(plan: p, store: store, close: { running = false }) }
         }
         .sheet(item: $tut) { ex in TutorialSheet(ex: ex) }
+    }
+
+    var chipRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chipBtn("My plan", pick == nil) { pick = nil; shuffle = 0 }
+                ForEach([DayType.full, .upper, .push, .pull, .legs, .core, .abs, .arms], id: \.self) { t in
+                    chipBtn(t.title, pick == t) { pick = t; shuffle = 0 }
+                }
+            }
+        }
+    }
+
+    func chipBtn(_ t: String, _ on: Bool, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            Text(t).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9)
+                .background(on ? Color.ac : Color.card, in: Capsule())
+                .foregroundColor(on ? Color.bg : Color.white)
+        }
     }
 
     func stat(_ v: String, _ l: String) -> some View {

@@ -12,7 +12,7 @@ extension Color {
 }
 
 enum Muscle: String, Codable, CaseIterable {
-    case core, back, shoulders, legs, biceps, triceps, skill
+    case core, back, shoulders, legs, biceps, triceps, skill, chest
     var color: Color {
         switch self {
         case .core: return Color(hex: 0xFFB454)
@@ -22,6 +22,7 @@ enum Muscle: String, Codable, CaseIterable {
         case .biceps: return Color(hex: 0x6FB1FF)
         case .triceps: return Color(hex: 0xFFD166)
         case .skill: return Color(hex: 0xFF9F43)
+        case .chest: return Color(hex: 0xFF6B9D)
         }
     }
 }
@@ -32,6 +33,7 @@ enum Gear: String, Codable, CaseIterable, Hashable {
 
 struct Exercise: Identifiable, Hashable {
     let name: String, muscle: Muscle, hold: Bool, gear: Gear?, hard: Bool, cue: String
+    static let absNames: Set<String> = ["Leg raises", "Knee raises", "Mountain climbers", "Bicycle crunches", "V-up", "Flutter kicks"]
     var id: String { name }
     init(_ n: String, _ m: Muscle, hold: Bool = false, gear: Gear? = nil, hard: Bool = false, _ cue: String) {
         name = n; muscle = m; self.hold = hold; self.gear = gear; self.hard = hard; self.cue = cue
@@ -75,17 +77,45 @@ struct Exercise: Identifiable, Hashable {
         Exercise("Bench dips (chair)", .triceps, gear: .chair, "Hips close to chair, elbows back"),
         Exercise("Tricep push-ups", .triceps, hard: true, "Elbows skim ribs, full lockout"),
         Exercise("Pike push-up hold", .triceps, hold: true, "Hold the bottom of a pike push-up"),
+        Exercise("Push-ups", .chest, "Body straight, chest to the floor"),
+        Exercise("Incline push-ups", .chest, gear: .chair, "Hands on the chair, body in one line"),
+        Exercise("Wide push-ups", .chest, "Hands wider than shoulders, elbows out a little"),
+        Exercise("Decline push-ups", .chest, gear: .chair, hard: true, "Feet on the chair, keep hips up"),
+        Exercise("Archer push-ups", .chest, hard: true, "Shift to one side, other arm stays straight"),
+        Exercise("Dead hang", .back, hold: true, gear: .bar, "Shoulders down, squeeze the bar"),
         Exercise("Wrist prep", .skill, hold: true, "Fingers back, rock forward slowly"),
         Exercise("Planche lean", .skill, hold: true, hard: true, "Shoulders past hands, arms locked"),
         Exercise("Frog stand", .skill, hold: true, hard: true, "Knees on upper arms, lean forward"),
         Exercise("Tuck elbow lever", .skill, hold: true, hard: true, "Elbows in belly, knees tucked, feet float"),
         Exercise("One-leg elbow lever", .skill, hold: true, hard: true, "One leg tucked, one leg reaching out"),
-        Exercise("Elbow lever", .skill, hold: true, hard: true, "Body flat like a table on your elbows")
+        Exercise("Elbow lever", .skill, hold: true, hard: true, "Body flat like a table on your elbows"),
+        Exercise("Handstand push-up negatives", .skill, hard: true, "Kick up, lower slowly for 5 seconds"),
+        Exercise("Wall handstand push-up", .skill, hard: true, "Head to the floor, press back to lockout"),
+        Exercise("Pseudo planche push-ups", .skill, hard: true, "Hands by the hips, lean forward, push-up from there"),
+        Exercise("Tuck planche", .skill, hold: true, hard: true, "Knees tucked, arms locked, lean until the feet float"),
+        Exercise("Advanced tuck planche", .skill, hold: true, hard: true, "Flat back, hips level with the shoulders"),
+        Exercise("Straddle planche", .skill, hold: true, hard: true, "Legs wide, body flat, arms locked"),
+        Exercise("Full planche", .skill, hold: true, hard: true, "Straight body, shoulders forward, arms locked"),
+        Exercise("One-arm push-up", .skill, hard: true, "Feet wide, body square, lower with control"),
+        Exercise("Freestanding handstand", .skill, hold: true, hard: true, "Stack wrists, shoulders, hips and feet"),
+        Exercise("Pull-ups", .skill, gear: .bar, hard: true, "Full hang to chin over the bar"),
+        Exercise("Explosive pull-ups", .skill, gear: .bar, hard: true, "Pull fast so your chest reaches the bar"),
+        Exercise("Muscle-up", .skill, gear: .bar, hard: true, "Pull high, turn over the bar, press out"),
+        Exercise("Tuck front lever", .skill, hold: true, gear: .bar, hard: true, "Back flat, knees to chest, arms straight"),
+        Exercise("Advanced tuck front lever", .skill, hold: true, gear: .bar, hard: true, "Hips open, back flat, arms straight"),
+        Exercise("Front lever", .skill, hold: true, gear: .bar, hard: true, "Body straight and level, arms locked"),
+        Exercise("Shrimp squat", .skill, hard: true, "Hold your back foot, lower the knee to the floor"),
+        Exercise("Pistol squat", .skill, hard: true, "One leg out front, sit down slowly"),
+        Exercise("L-sit", .skill, hold: true, hard: true, "Press down, legs straight and level"),
+        Exercise("V-sit", .skill, hold: true, hard: true, "Lift the legs above the hips, lean back"),
+        Exercise("Tuck dragon flag", .skill, hard: true, "Shoulders on the floor, tuck the knees, lower slowly"),
+        Exercise("Dragon flag", .skill, hard: true, "Body straight, lower as one piece"),
+        Exercise("Human flag", .skill, hold: true, gear: .bar, hard: true, "Push with the bottom arm, pull with the top")
     ]
 }
 
 enum DayType: String {
-    case push, pull, legs, core, full
+    case push, pull, legs, core, full, abs, upper, arms
     var title: String {
         switch self {
         case .push: return "Push day"
@@ -93,15 +123,21 @@ enum DayType: String {
         case .legs: return "Leg day"
         case .core: return "Core day"
         case .full: return "Full body"
+        case .abs: return "Abs day"
+        case .upper: return "Upper body"
+        case .arms: return "Arm day"
         }
     }
     var sub: String {
         switch self {
-        case .push: return "Shoulders and triceps"
+        case .push: return "Chest, shoulders, triceps"
         case .pull: return "Back and biceps"
         case .legs: return "Lower body"
         case .core: return "Abs and stability"
         case .full: return "A bit of everything"
+        case .abs: return "Dynamic ab work"
+        case .upper: return "Chest, back, shoulders, arms"
+        case .arms: return "Biceps and triceps"
         }
     }
     var short: String {
@@ -111,15 +147,21 @@ enum DayType: String {
         case .legs: return "LG"
         case .core: return "CR"
         case .full: return "FB"
+        case .abs: return "AB"
+        case .upper: return "UB"
+        case .arms: return "AR"
         }
     }
     var template: [(Muscle, Int)] {
         switch self {
-        case .push: return [(.shoulders, 2), (.triceps, 2), (.core, 1)]
+        case .push: return [(.chest, 2), (.shoulders, 2), (.triceps, 1), (.core, 1)]
         case .pull: return [(.back, 3), (.biceps, 2), (.core, 1)]
         case .legs: return [(.legs, 5), (.core, 1)]
         case .core: return [(.core, 6)]
-        case .full: return [(.legs, 1), (.back, 1), (.shoulders, 1), (.triceps, 1), (.biceps, 1), (.core, 1)]
+        case .abs: return [(.core, 6)]
+        case .upper: return [(.chest, 2), (.back, 2), (.shoulders, 1), (.biceps, 1), (.triceps, 1)]
+        case .arms: return [(.biceps, 3), (.triceps, 3)]
+        case .full: return [(.legs, 1), (.back, 1), (.chest, 1), (.shoulders, 1), (.triceps, 1), (.biceps, 1), (.core, 1)]
         }
     }
 }

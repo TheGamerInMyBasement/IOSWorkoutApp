@@ -20,6 +20,7 @@ struct RootView: View {
             } else {
                 TabView {
                     HomeView().tabItem { Label("Today", systemImage: "flame.fill") }
+                    LibraryView().tabItem { Label("Workouts", systemImage: "list.bullet.rectangle") }
                     ProgressTab().tabItem { Label("Progress", systemImage: "chart.bar.fill") }
                     SkillsView().tabItem { Label("Skills", systemImage: "star.fill") }
                     SettingsView().tabItem { Label("Settings", systemImage: "gearshape.fill") }
