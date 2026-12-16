@@ -259,6 +259,15 @@ struct SettingsView: View {
                     Text("Holds go up 2 seconds per step. You are in week \(store.weeks + 1).").font(.footnote).foregroundColor(.mut)
                     Button("Restart the week counter") { store.s.startDate = Date() }
                 }
+                Section("Taekwondo + Boxing Footwork") {
+                    Toggle("Add taekwondo and boxing footwork", isOn: $store.s.tkd)
+                    Picker("Level", selection: $store.s.tkdLevel) {
+                        ForEach(0..<4) { Text(Exercise.tkdTitles[$0]).tag($0) }
+                    }
+                    Text(store.s.tkdLevel < 3 ? "Adds 2 taekwondo drills and 1 boxing footwork drill to each auto workout. After 10 sessions at this level you move up (\(store.s.tkdCount) so far)." : "Adds 2 taekwondo drills and 1 boxing footwork drill to each auto workout.").font(.footnote).foregroundColor(.mut)
+                    Text("Drills are solo. Warm up first, kick and punch only at speeds you can control, and spar only with a partner, protective gear and a coach.").font(.footnote).foregroundColor(.mut)
+                }
+                .onChange(of: store.s.tkdLevel) { _ in store.s.tkdCount = 0 }
                 Section("Weekly schedule") {
                     Button("Use Push / Pull / Legs week") { store.loadSplit() }
                     Text("Mon push, Tue cardio and mobility, Wed pull, Thu cardio and legs technique, Fri legs and core, weekend rest. Repeats every week.").font(.footnote).foregroundColor(.mut)

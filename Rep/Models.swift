@@ -38,7 +38,8 @@ struct Exercise: Identifiable, Hashable {
     init(_ n: String, _ m: Muscle, hold: Bool = false, gear: Gear? = nil, hard: Bool = false, _ cue: String) {
         name = n; muscle = m; self.hold = hold; self.gear = gear; self.hard = hard; self.cue = cue
     }
-    static let all: [Exercise] = [
+    static let all: [Exercise] = base + tkdList
+    static let base: [Exercise] = [
         Exercise("Plank", .core, hold: true, "Squeeze glutes, ribs down, straight line"),
         Exercise("Side plank", .core, hold: true, "Stack feet, lift hips, don’t sag"),
         Exercise("Hollow body hold", .core, hold: true, hard: true, "Low back glued to floor, legs low"),

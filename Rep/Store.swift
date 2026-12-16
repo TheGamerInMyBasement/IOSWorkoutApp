@@ -29,6 +29,9 @@ struct Saved: Codable {
     var goals: [DailyGoal] = []
     var weekly: WeeklyPlan?
     var customRepeat = false
+    var tkd = false
+    var tkdLevel = 0
+    var tkdCount = 0
     var timers: [QuickTimer] = []
     init() {}
     init(from d: Decoder) throws {
@@ -57,6 +60,9 @@ struct Saved: Codable {
         goals = try c.decodeIfPresent([DailyGoal].self, forKey: .goals) ?? []
         weekly = try c.decodeIfPresent(WeeklyPlan.self, forKey: .weekly)
         customRepeat = try c.decodeIfPresent(Bool.self, forKey: .customRepeat) ?? false
+        tkd = try c.decodeIfPresent(Bool.self, forKey: .tkd) ?? false
+        tkdLevel = try c.decodeIfPresent(Int.self, forKey: .tkdLevel) ?? 0
+        tkdCount = try c.decodeIfPresent(Int.self, forKey: .tkdCount) ?? 0
         timers = try c.decodeIfPresent([QuickTimer].self, forKey: .timers) ?? []
     }
 }
@@ -172,7 +178,7 @@ final class Store: ObservableObject {
         var items: [PlanItem] = []
         for (m, n) in type.template {
             var pool = Exercise.all.filter { e in
-                e.muscle == m && (e.gear == nil || p.gear.contains(e.gear!))
+                e.muscle == m && !Exercise.tkdNames.contains(e.name) && (e.gear == nil || p.gear.contains(e.gear!))
             }
             if type == .abs { pool = pool.filter { Exercise.absNames.contains($0.name) } }
             pool.shuffle(using: &rng)
@@ -180,6 +186,7 @@ final class Store: ObservableObject {
             for e in pool.prefix(n) { items.append(rx(e)) }
         }
         if items.isEmpty { items.append(rx(Exercise.all[0])) }
+        if s.tkd { items += tkdBlock(idx) }
         return Plan(type: type, items: items)
     }
 
@@ -189,6 +196,7 @@ final class Store: ObservableObject {
     func complete(_ items: [PlanItem], _ results: [String: [Int]]) {
         let light = easing
         s.done.append(Date())
+        countTkd(items)
         for it in items where !light {
             if let r = results[it.ex.name], r.count == it.sets, r.allSatisfy({ $0 >= it.target }) {
                 s.adj[it.ex.name] = (s.adj[it.ex.name] ?? 0) + (it.ex.hold ? (it.ex.muscle == .skill ? 1 : 5) : 1)

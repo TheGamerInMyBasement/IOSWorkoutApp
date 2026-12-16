@@ -92,6 +92,11 @@ struct Motion {
         else if has("hollow", "flutter", "v-up") { key = "hollow" }
         else if has("leg raises") { key = "legRaise" }
         else if has("knee raises", "dead bug", "bicycle", "reverse crunch") { key = "tuck" }
+        if key == "plank" {
+            if has("stance") { key = "squat" }
+            else if has("kick", "chamber") { key = "lunge" }
+            else if has("block", "punch", "shadow", "footwork", "shuffle", "hops", "bounds", "sparring", "jab", "pivot", "slide", "weave", "circle", "feint", "ring", "boxing", "bounce") { key = "climber" }
+        }
         let p = poses[key] ?? poses["plank"]!
         return Motion(a: p.0, b: p.1, prop: prop)
     }

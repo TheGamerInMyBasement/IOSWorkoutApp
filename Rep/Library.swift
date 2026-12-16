@@ -27,7 +27,7 @@ struct Preset: Identifiable {
         return Plan(type: .full, items: out, custom: true, title: name, sub: sub)
     }
 
-    static let all: [Preset] = [
+    static let all: [Preset] = taekwondo + [
         Preset(name: "Warm-up", sub: "Do this before anything else", tag: "Full body",
                items: [("Wrist prep", 1, 30), ("Glute bridge", 1, 12), ("Squat", 1, 10), ("Knee push-ups", 1, 6), ("Dead bug", 1, 8)]),
         Preset(name: "No-gear full body", sub: "Just you and the floor", tag: "Full body",
@@ -73,7 +73,7 @@ struct LibraryView: View {
     @EnvironmentObject var store: Store
     @State var current: Plan?
     @State var tag = "All"
-    let tags = ["All", "Full body", "Upper", "Push", "Pull", "Legs", "Core", "Abs", "Arms", "Skills"]
+    let tags = ["All", "Full body", "Upper", "Push", "Pull", "Legs", "Core", "Abs", "Arms", "Skills", "Martial arts"]
 
     var body: some View {
         ScrollView {
