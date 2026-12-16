@@ -19,6 +19,8 @@ struct HomeView: View {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).month().day())).foregroundColor(.mut)
                 Text("Today").font(.system(size: 38, weight: .heavy, design: .rounded))
                 WeekStrip()
+                GoalsCard()
+                ShortCard()
                 chipRow
                 if let p = plan { workoutCard(p) } else { restCard }
                 HStack(spacing: 10) {
@@ -82,7 +84,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(p.subText).font(.subheadline.weight(.semibold)).foregroundColor(Color.ac)
                 Text(p.titleText).font(.system(size: 40, weight: .heavy, design: .rounded))
-                HStack { pill("\(p.minutes) min"); pill("\(p.items.count) exercises"); if store.isDone(Date()) { pill("Done today") } }
+                HStack { pill("\(p.minutes) min"); pill("\(p.items.count) exercises"); if store.isDone(Date()) { pill("Done today") }; if store.easing && !p.custom { pill("Easing in") } }
                 Button { running = true } label: {
                     Text(store.isDone(Date()) ? "Train again" : "Start workout").font(.system(size: 18, weight: .heavy))
                         .frame(maxWidth: .infinity).padding(16)
@@ -252,9 +254,15 @@ struct SettingsView: View {
                     }
                 }
                 Section("Progression") {
-                    Stepper("Add \(store.s.bump) rep\(store.s.bump == 1 ? "" : "s") every week", value: $store.s.bump, in: 0...3)
+                    Toggle("Ease me back in after time off", isOn: $store.s.easeIn)
+                    Stepper("Add \(store.s.bump) rep\(store.s.bump == 1 ? "" : "s") per trained week", value: $store.s.bump, in: 0...3)
                     Text("Holds go up 2 seconds per step. You are in week \(store.weeks + 1).").font(.footnote).foregroundColor(.mut)
                     Button("Restart the week counter") { store.s.startDate = Date() }
+                }
+                Section("Weekly schedule") {
+                    Button("Use Push / Pull / Legs week") { store.loadSplit() }
+                    Text("Mon push, Tue cardio and mobility, Wed pull, Thu cardio and legs technique, Fri legs and core, weekend rest. Repeats every week.").font(.footnote).foregroundColor(.mut)
+                    if store.s.weekly != nil { Button("Back to automatic plan", role: .destructive) { store.s.weekly = nil; Notifier.reschedule(store) } }
                 }
                 Section("Custom week") {
                     NavigationLink("Build a custom week") { CustomWeekView() }

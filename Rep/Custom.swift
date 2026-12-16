@@ -25,6 +25,9 @@ struct CustomWeekView: View {
                     Text("This week").tag(false)
                     Text("Next week").tag(true)
                 }.pickerStyle(.segmented)
+                Toggle("Repeat every week", isOn: $store.s.customRepeat)
+                Text("Pick a day's starting point (a type or a routine), then change any exercise, sets or reps. Or build it from scratch with Add exercise.")
+                    .font(.footnote).foregroundColor(.mut)
                 Text("What you build here replaces the automatic plan for that week. Empty days become rest days.")
                     .font(.footnote).foregroundColor(.mut)
             }
@@ -36,6 +39,15 @@ struct CustomWeekView: View {
                             v.remove(atOffsets: off)
                             put(d, v)
                         }
+                    Menu("Start this day from...") {
+                        ForEach(Store.kinds, id: \.self) { k in Button(k) { put(d, store.templateItems(k)) } }
+                        Menu("Routines") {
+                            ForEach(Preset.short + Preset.all) { p in
+                                Button(p.name) { put(d, p.items.map { CustomItem(name: $0.0, sets: $0.1, target: $0.2) }) }
+                            }
+                        }
+                        Button("Rest day", role: .destructive) { put(d, []) }
+                    }
                     NavigationLink("Add exercise") {
                         ExercisePicker { ex in
                             var v = items(d)

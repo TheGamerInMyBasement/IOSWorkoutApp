@@ -16,6 +16,7 @@ struct Ring: View {
 struct WorkoutView: View {
     @StateObject var s: Session
     let close: () -> Void
+    @State var confirmQuit = false
     init(plan: Plan, store: Store, close: @escaping () -> Void) {
         _s = StateObject(wrappedValue: Session(plan: plan, store: store))
         self.close = close
@@ -28,7 +29,9 @@ struct WorkoutView: View {
             VStack(spacing: 16) {
                 HStack {
                     ProgressView(value: Double(s.i), total: Double(s.items.count)).tint(col)
-                    Button { s.quit(); close() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(.mut) }
+                    Button {
+                        if s.results.isEmpty || s.phase == .done { s.quit(); close() } else { confirmQuit = true }
+                    } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundColor(.mut) }
                 }
                 Spacer()
                 content
@@ -37,6 +40,18 @@ struct WorkoutView: View {
             .padding(24)
         }
         .onAppear { s.begin() }
+        .confirmationDialog("End this workout?", isPresented: $confirmQuit, titleVisibility: .visible) {
+            if s.results.values.reduce(0, { $0 + $1.count }) >= 3 {
+                Button("End and count it") {
+                    s.quit()
+                    s.store.s.done.append(Date())
+                    Notifier.reschedule(s.store)
+                    close()
+                }
+            }
+            Button("End without counting", role: .destructive) { s.quit(); close() }
+            Button("Keep going", role: .cancel) {}
+        }
     }
 
     @ViewBuilder var content: some View {

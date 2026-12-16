@@ -88,10 +88,10 @@ struct Motion {
         else if has("bridge") { key = "bridge" }
         else if has("calf") { key = "calf" }
         else if has("mountain") { key = "climber" }
-        else if has("superman", "arch", "snow angel") { key = "superman" }
+        else if has("superman", "arch", "snow angel", "prone") { key = "superman" }
         else if has("hollow", "flutter", "v-up") { key = "hollow" }
         else if has("leg raises") { key = "legRaise" }
-        else if has("knee raises", "dead bug", "bicycle") { key = "tuck" }
+        else if has("knee raises", "dead bug", "bicycle", "reverse crunch") { key = "tuck" }
         let p = poses[key] ?? poses["plank"]!
         return Motion(a: p.0, b: p.1, prop: prop)
     }

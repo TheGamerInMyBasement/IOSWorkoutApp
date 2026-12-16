@@ -33,7 +33,7 @@ enum Gear: String, Codable, CaseIterable, Hashable {
 
 struct Exercise: Identifiable, Hashable {
     let name: String, muscle: Muscle, hold: Bool, gear: Gear?, hard: Bool, cue: String
-    static let absNames: Set<String> = ["Leg raises", "Knee raises", "Mountain climbers", "Bicycle crunches", "V-up", "Flutter kicks"]
+    static let absNames: Set<String> = ["Leg raises", "Knee raises", "Mountain climbers", "Bicycle crunches", "V-up", "Flutter kicks", "Reverse crunch", "Hollow rocks"]
     var id: String { name }
     init(_ n: String, _ m: Muscle, hold: Bool = false, gear: Gear? = nil, hard: Bool = false, _ cue: String) {
         name = n; muscle = m; self.hold = hold; self.gear = gear; self.hard = hard; self.cue = cue
@@ -82,6 +82,24 @@ struct Exercise: Identifiable, Hashable {
         Exercise("Wide push-ups", .chest, "Hands wider than shoulders, elbows out a little"),
         Exercise("Decline push-ups", .chest, gear: .chair, hard: true, "Feet on the chair, keep hips up"),
         Exercise("Archer push-ups", .chest, hard: true, "Shift to one side, other arm stays straight"),
+        Exercise("Reverse crunch", .core, "Curl your hips off the floor slowly"),
+        Exercise("Hollow rocks", .core, hard: true, "Hold the hollow shape and rock"),
+        Exercise("Plank shoulder taps", .core, "Hips still, tap one shoulder at a time"),
+        Exercise("Knee push-ups", .chest, "Knees down, straight line to your head"),
+        Exercise("Tempo push-ups", .chest, "3 seconds down, then press up"),
+        Exercise("Clap push-ups", .chest, hard: true, "Push hard, clap, land with soft elbows"),
+        Exercise("Chin-up negatives", .biceps, gear: .bar, "Start at the top, lower for 4 seconds"),
+        Exercise("Chin-up hold", .biceps, hold: true, gear: .bar, hard: true, "Chin over the bar, hold tight"),
+        Exercise("Scapular pull-ups", .back, gear: .bar, "Arms straight, pull shoulders down"),
+        Exercise("Prone Y raise", .back, "Face down, lift arms in a Y"),
+        Exercise("Bench dips hold (chair)", .triceps, hold: true, gear: .chair, "Hold halfway down, elbows back"),
+        Exercise("Pike push-up iso", .shoulders, hold: true, hard: true, "Hold halfway, head just off the floor"),
+        Exercise("Sumo squat", .legs, "Wide stance, toes out"),
+        Exercise("Cossack squat", .legs, hard: true, "Sit to one side, other leg straight"),
+        Exercise("Side lunge", .legs, "Step wide and sit into one hip"),
+        Exercise("Walking lunge", .legs, "Step through, torso tall"),
+        Exercise("Tuck jump", .legs, hard: true, "Knees up, land softly"),
+        Exercise("Glute bridge march", .legs, "Hips up, lift one foot at a time"),
         Exercise("Dead hang", .back, hold: true, gear: .bar, "Shoulders down, squeeze the bar"),
         Exercise("Wrist prep", .skill, hold: true, "Fingers back, rock forward slowly"),
         Exercise("Planche lean", .skill, hold: true, hard: true, "Shoulders past hands, arms locked"),

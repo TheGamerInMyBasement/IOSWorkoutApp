@@ -28,6 +28,18 @@ struct Preset: Identifiable {
     }
 
     static let all: [Preset] = [
+        Preset(name: "Warm-up", sub: "Do this before anything else", tag: "Full body",
+               items: [("Wrist prep", 1, 30), ("Glute bridge", 1, 12), ("Squat", 1, 10), ("Knee push-ups", 1, 6), ("Dead bug", 1, 8)]),
+        Preset(name: "No-gear full body", sub: "Just you and the floor", tag: "Full body",
+               items: [("Sumo squat", 3, 12), ("Push-ups", 3, 8), ("Prone Y raise", 3, 10), ("Glute bridge march", 3, 12), ("Plank shoulder taps", 3, 12)]),
+        Preset(name: "Push-up builder", sub: "From knees to full push-ups and past", tag: "Push",
+               items: [("Knee push-ups", 3, 10), ("Tempo push-ups", 3, 6), ("Push-ups", 3, 8), ("Plank", 3, 30)]),
+        Preset(name: "First pull-up", sub: "Grip, shoulders and slow negatives", tag: "Pull",
+               items: [("Dead hang", 3, 20), ("Scapular pull-ups", 3, 6), ("Chin-up negatives", 4, 3), ("Hollow body hold", 3, 20)]),
+        Preset(name: "Legs without gear", sub: "Lunges and squats in every direction", tag: "Legs",
+               items: [("Sumo squat", 3, 15), ("Side lunge", 3, 10), ("Walking lunge", 3, 12), ("Cossack squat", 3, 6), ("Calf raises", 3, 20)]),
+        Preset(name: "Six-minute abs", sub: "Short core finisher", tag: "Abs",
+               items: [("Reverse crunch", 2, 12), ("Hollow rocks", 2, 12), ("Bicycle crunches", 2, 20), ("Flutter kicks", 2, 30)]),
         Preset(name: "Beginner full body", sub: "A gentle start that hits everything", tag: "Full body",
                items: [("Squat", 3, 12), ("Push-ups", 3, 8), ("Australian row", 3, 8), ("Glute bridge", 3, 15), ("Dead bug", 3, 10), ("Plank", 3, 25)]),
         Preset(name: "Quick 10-minute burn", sub: "Short and sweaty", tag: "Full body",
